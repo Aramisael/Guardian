@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GUARDIAN DEL BIBERON!!!</title>
+    
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        // Configuración de Tailwind para colores y fuentes temáticas
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-theme': '#F59E0B', // Naranja
+                        'secondary-theme': '#FECACA', 
+                        'game-bg-dark': '#1F2937', 
+                        'text-theme': '#FDE047', // Amarillo brillante
+                        'danger-theme': '#EF4444', // Rojo
+                        'success-theme': '#10B981', // Verde
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Bangers', 'cursive'], 
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- Carga de la fuente Bangers -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos CSS personalizados */
+        .app-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .repeat-bg {
+            background-image: url('https://i.postimg.cc/YSgyQ8wF/Gemini-Generated-Image-v18httv18httv18h.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .caja2-bg {
+            background-image: url('https://i.postimg.cc/kX5787QW/Gemini-Generated-Image-a9lsdma9lsdma9ls.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .caja3-bg {
+             background-image: url('https://i.postimg.cc/2jL6yQDd/Gemini-Generated-Image-rb042brb042brb04.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .title-arc {
+            font-family: 'Bangers', cursive;
+            font-size: 3.5rem;
+            text-shadow: 4px 4px 0 #FCD34D, 6px 6px 0 #EA580C;
+            color: white;
+            line-height: 1;
+            transform: skewY(-2deg) rotate(-1deg);
+        }
+
+        #game-canvas {
+            display: block;
+            background-color: transparent; 
+            touch-action: none; 
+            cursor: pointer;
+        }
+        
+        .score-title {
+            font-family: 'Bangers', cursive;
+            font-size: 2.5rem;
+            text-shadow: 3px 3px 0 #000000, 5px 5px 0 #F59E0B;
+            color: #EF4444; 
+            line-height: 1;
+        }
+
+        .ranking-card {
+            background-color: rgba(31, 41, 55, 0.8); 
+            backdrop-filter: blur(5px);
+            border: 5px solid #FDE047; 
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.5); 
+            transform: rotate(1deg);
+        }
+
+        .ranking-table th, .ranking-table td {
+            font-family: 'Inter', sans-serif;
+            padding: 0.75rem 1rem;
+            border-bottom: 2px dashed rgba(255, 255, 255, 0.2);
+            font-weight: bold;
+        }
+
+        .ranking-table th {
+            font-family: 'Bangers', cursive;
+            color: #FDE047;
+            text-shadow: 1px 1px 0 #000;
+        }
+        .ranking-table tr:nth-child(1) td { color: #FFD700; font-size: 1.5rem; }
+        .ranking-table tr:nth-child(2) td { color: #C0C0C0; font-size: 1.3rem; }
+        .ranking-table tr:nth-child(3) td { color: #CD7F32; font-size: 1.2rem; }
+
+        #onomatopeya-overlay {
+            position: absolute;
+            top: 25%; 
+            left: 0;
+            right: 0; 
+            pointer-events: none; 
+            z-index: 20;
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            height: auto; 
+        }
+
+        #onomatopeya-text {
+            font-family: 'Bangers', cursive;
+            user-select: none;
+            pointer-events: none;
+            opacity: 0; 
+            transition: opacity 0.1s ease-out; 
+            text-align: center; 
+            line-height: 1; 
+        }
+        
+        #hit-image {
+            position: absolute;
+            top: 50%; 
+            left: 0;  
+            z-index: 40; 
+            width: 60vw; 
+            height: 60vh; 
+            object-fit: contain; 
+            pointer-events: none;
+            transition: transform 0.15s ease-out, opacity 0.15s ease-out;
+            transform: translateY(-50%) translateX(-100%) rotate(-10deg); 
+            opacity: 0;
+        }
+
+        .hit-visible {
+            transform: translateY(-50%) translateX(0%) rotate(0deg); 
+            opacity: 1;
+        }
+        
+    </style>
+</head>
+<body class="bg-gray-900">
+    
+    <!-- IMPORTS DE FIREBASE (REQUIERE type="module") -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, query, limit, orderBy, addDoc, getDocs, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Desactivar el warning 'Auth domain not set' si se ejecuta localmente
+        setLogLevel('error'); 
+
+        // Variables Globales Obligatorias provistas por el entorno
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        
+        // INICIO: BLOQUE DE CONFIGURACIÓN FIREBASE (CLAVES PROPORCIONADAS POR EL USUARIO)
+        // ***********************************************************************************************************
+        // ESTA CONFIGURACIÓN ES LA QUE HAS PROPORCIONADO Y DEBERÍA CONECTARSE CORRECTAMENTE.
+        // ***********************************************************************************************************
+        const firebaseConfig = {
+            apiKey: "AIzaSyD6Bvf5ehRKgVVFqxOSua6enpzp9brldBg", 
+            authDomain: "mr-biberon.firebaseapp.com", 
+            projectId: "mr-biberon", 
+            storageBucket: "mr-biberon.firebasestorage.app", 
+            messagingSenderId: "531621873843", 
+            appId: "1:531621873843:web:15afbdb36313a09e3b08c6", 
+            measurementId: "G-99H6ENYN9B" 
+        };
+        // ***********************************************************************************************************
+        // FIN: BLOQUE DE CONFIGURACIÓN FIREBASE
+        
+        // Uso de la variable global de configuración (Si existe)
+        const __firebase_config = typeof __firebase_config !== 'undefined' ? __firebase_config : JSON.stringify(firebaseConfig);
+        const config = JSON.parse(__firebase_config);
+        
+        // Uso de la variable global de autenticación (Si existe)
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Inicialización de Firebase
+        const app = initializeApp(config);
+        window.auth = getAuth(app);
+        
+        // Lógica de Autenticación
+        async function initializeFirebase() {
+            try {
+                 // Configurar persistencia, aunque en este entorno no es crítico, es buena práctica
+                await setPersistence(window.auth, browserSessionPersistence);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(window.auth, initialAuthToken);
+                } else {
+                    // CRÍTICO: Este paso requiere que el proveedor 'Anonymous' esté activo en tu consola de Firebase
+                    await signInAnonymously(window.auth);
+                }
+                
+                // CRÍTICO: Inicializar Firestore y exponerlo
+                window.db = getFirestore(app);
+                window.userId = window.auth.currentUser?.uid || crypto.randomUUID();
+                
+                console.log("Firebase inicializado y autenticado como:", window.userId);
+                return true;
+            } catch (error) {
+                console.error("Error al inicializar Firebase o autenticar (Revisa credenciales y Autenticación Anónima):", error);
+                // Si falla la inicialización, se usa un ID de usuario temporal.
+                window.userId = crypto.randomUUID(); 
+                return false; 
+            }
+        }
+        
+        // Almacenar la promesa de inicialización
+        window.firebaseReadyPromise = initializeFirebase();
+        window.appId = appId;
+        
+        // Exponer las funciones y objetos de Firestore para el script principal
+        window.firestore = {
+            collection, query, limit, orderBy, addDoc, getDocs
+        };
+    </script>
+
+    
+    <div id="app" class="app-container repeat-bg">
+
+        
+        <!-- CAJA 1: MENU PRINCIPAL -->
+        <div id="caja-1" class="absolute inset-0 flex flex-col items-center justify-center p-4 lg:p-24">
+            <h1 class="title-arc text-center mt-16 lg:mt-0 mb-4 lg:mb-12">GUARDIAN DEL BIBERON!!!</h1>
+            <h2 class="text-xl md:text-2xl font-sans text-white text-shadow-lg p-2 rounded-lg bg-black bg-opacity-40 mb-12 lg:mb-24 border-b-4 border-primary-theme max-w-lg lg:max-w-xl text-center">
+                No te regales BICHITO de LUZ!!
+            </h2>
+
+            <button id="start-game-btn" class="image-button">
+                <img src="https://i.postimg.cc/j24007Qt/Biberon-Plus.png" alt="Empezar Juego" class="w-32 h-32 md:w-48 md:h-48 lg:w-64 lg:h-64 rounded-full shadow-2xl transition duration-300 transform hover:scale-110">
+            </button>
+            
+            <button id="show-ranking-btn" class="mt-8 py-2 px-6 bg-gray-700 text-white font-bold text-lg font-display rounded-xl shadow-lg transition duration-150 hover:bg-gray-600 transform hover:scale-105 active:scale-95 border-b-4 border-black">
+                VER RANKING
+            </button>
+        </div>
+
+        
+        <!-- CAJA 2: SELECCIÓN DE PERSONAJES -->
+        <div id="caja-2" class="absolute inset-0 flex flex-col items-center justify-start p-4 lg:p-12 hidden caja2-bg">
+            <h1 class="text-3xl md:text-5xl font-display text-text-theme mt-8 lg:mt-16 mb-6 lg:mb-12 p-2 rounded-lg bg-black bg-opacity-70 shadow-2xl border-b-4 border-danger-theme">ELIGE TU GUARDIAN</h1>
+
+            <div id="character-grid" class="flex flex-wrap justify-center gap-6 md:gap-8 lg:gap-12 w-full max-w-2xl lg:max-w-4xl p-4 md:p-8 bg-black bg-opacity-40 rounded-xl shadow-2xl overflow-y-auto">
+                <!-- Contenido generado por JS -->
+            </div>
+
+            <div class="mt-auto mb-8 lg:mb-16">
+                <button id="select-character-btn" class="image-button opacity-50 cursor-not-allowed">
+                    <img src="https://i.postimg.cc/KzZ8HBM5/Boton-a-comerla.png" alt="¡A COMEEERLAA!!!" class="w-40 h-auto md:w-56 lg:w-64 transition duration-300 transform rounded-xl shadow-lg">
+                </button>
+            </div>
+        </div>
+
+        
+        <!-- CAJA 3: JUEGO (CANVAS) -->
+        <div id="caja-3" class="absolute inset-0 flex flex-col items-center justify-center hidden caja3-bg overflow-hidden">
+            <canvas id="game-canvas" class="w-full h-full"></canvas>
+
+            <div id="onomatopeya-overlay" class="absolute flex items-center justify-center inset-0 z-20 pointer-events-none">
+                <div id="onomatopeya-text" class="text-4xl md:text-7xl"></div>
+            </div>
+
+            <img id="hit-image" 
+                 src="https://i.postimg.cc/R0YDCP2t/EPA.png" 
+                 alt="Efecto de Colisión (¡Daño!)"
+                 class="z-50 object-cover"
+            >
+        </div>
+
+        
+        <!-- CAJA 4: PUNTUACIÓN -->
+        <div id="caja-4" class="absolute inset-0 flex flex-col items-center justify-center p-4 lg:p-12 repeat-bg hidden">
+            
+            <div class="max-w-md lg:max-w-xl w-full score-container">
+                <h1 class="score-title text-center">PEDIDO DE EXPLICACIÓN</h1>
+
+                <p id="final-phrase" class="text-white text-center text-xl font-display mb-8 p-2 rounded-lg bg-black bg-opacity-40"></p>
+
+                
+                <div class="text-left space-y-3 mb-8 text-xl font-sans bg-gray-900/40 p-4 rounded-xl backdrop-blur-sm">
+                    <p class="text-white text-shadow-lg">Puntos Normales: <span id="score-normal-final" class="float-right font-extrabold text-success-theme text-2xl">0</span></p>
+                    <p class="text-white text-shadow-lg">Puntos Bonus: <span id="score-bonus-final" class="float-right font-extrabold text-primary-theme text-2xl">0</span></p>
+                    <hr class="border-t-4 border-danger-theme my-2 opacity-50">
+                    <p class="text-3xl font-extrabold text-white text-shadow-lg pt-2">SCORE TOTAL: <span id="score-total-final" class="float-right text-danger-theme text-4xl">0</span></p>
+                </div>
+
+                
+                <div class="mb-8 p-4 bg-gray-900/40 rounded-lg backdrop-blur-sm transform rotate(1deg)">
+                    <label for="firma-input" class="block text-xl font-display text-text-theme mb-2">Lugar de firma (¡Ponete las pilas!):</label>
+                    <input type="text" id="firma-input" placeholder="Escribe tu nombre..." class="w-full p-3 border-2 border-primary-theme rounded-lg focus:outline-none focus:ring-2 focus:ring-danger-theme shadow-inner text-gray-800 text-lg" maxlength="30">
+                </div>
+
+                
+                <button id="firma-btn" class="w-full py-3 bg-danger-theme text-white font-bold text-2xl font-display rounded-xl shadow-lg transition duration-150 hover:bg-red-700 transform hover:scale-105 active:scale-95 border-b-8 border-black">
+                    FIRMA DEL RESPONSABLE
+                </button>
+            </div>
+        </div>
+        
+        
+        <!-- CAJA 5: RANKING GLOBAL (MAESTROS DEL BIBERON) -->
+        <div id="caja-5" class="absolute inset-0 flex flex-col items-center justify-center p-4 lg:p-12 repeat-bg hidden">
+            <h1 class="score-title text-center text-4xl md:text-6xl mb-6 mt-8">MAESTROS DEL BIBERON</h1>
+            <p class="text-xl md:text-2xl font-display text-text-theme mb-8 p-2 rounded-lg bg-black bg-opacity-60">¡LOS 10 MEJORES POSTULANTES!</p>
+
+            
+            <div id="ranking-container" class="max-w-md lg:max-w-xl w-full p-6 rounded-xl ranking-card overflow-y-auto max-h-4/5">
+                <table class="w-full text-white ranking-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left">#</th>
+                            <th class="text-left">GUARDIAN</th>
+                            <th class="text-right">SCORE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-body">
+                        <!-- El ranking se inserta aquí por JavaScript -->
+                        <tr class="text-center"><td colspan="3" class="text-gray-400">Cargando...</td></tr>
+                    </tbody>
+                </table>
+                <div id="ranking-loader" class="text-center text-xl text-text-theme mt-4 hidden">Cargando...</div>
+            </div>
+
+            
+            <button id="ranking-back-btn" class="mt-8 py-3 px-8 bg-primary-theme text-white font-bold text-xl font-display rounded-xl shadow-lg transition duration-150 hover:bg-yellow-600 transform hover:scale-105 active:scale-95 border-b-4 border-black">
+                VOLVER AL MENÚ
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================================================================================================
+        // VARIABLES GLOBALES Y CONFIGURACIÓN INICIAL
+        // ==================================================================================================
+        
+        const SCENES = {
+            MENU: 'caja-1',
+            CHAR_SELECT: 'caja-2',
+            GAME: 'caja-3',
+            SCORE: 'caja-4',
+            RANKING: 'caja-5' 
+        };
+        let currentScene = SCENES.MENU;
+        
+        // Estado del Juego
+        let gameState = {
+            currentScore: 0,
+            bonusScore: 0,
+            lives: 3,
+            selectedCharacter: null,
+            comboCount: 0,
+            isEventActive: false,
+            eventTimer: 0,
+            eventPoints: 0, 
+            eventComboMultiplier: 0,
+            isHit: false, 
+            hitTimer: 0,  
+        };
+        
+        // Referencias a los contenedores
+        const scenes = {
+            [SCENES.MENU]: document.getElementById(SCENES.MENU),
+            [SCENES.CHAR_SELECT]: document.getElementById(SCENES.CHAR_SELECT),
+            [SCENES.GAME]: document.getElementById(SCENES.GAME),
+            [SCENES.SCORE]: document.getElementById(SCENES.SCORE),
+            [SCENES.RANKING]: document.getElementById(SCENES.RANKING),
+        };
+
+        const appContainer = document.getElementById('app');
+        // Canvas y Contexto de Juego
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        let gameLoopId;
+
+        // Propiedades del jugador
+        let player = { x: 0, y: 0, width: 0, height: 0, speedFactor: 0.008 }; 
+        const OBJECT_SIZE_RATIO = 0.16; 
+        const HITBOX_REDUCTION_FACTOR = 0.7; 
+        let playerWidthRatio = 0.15; 
+        const COMBO_MAX = 20;
+        const MIN_POINTS_FOR_BOMBS = 500;
+        
+        // Feedback de daño
+        const DURATION_MS_HIT_FEEDBACK = 1000; 
+        const FLASH_FRAMES = 10; 
+        let isFlashing = false; 
+        const hitImage = document.getElementById('hit-image');
+        
+        // ==================================================================================================
+        // RECURSOS (IMÁGENES Y DATOS)
+        // ==================================================================================================
+        
+        const IMAGE_URLS = {
+            MR_BIBERON: 'https://i.postimg.cc/Bnx7nKjH/MR-Biberon.png',
+            MAMILA: 'https://i.postimg.cc/59YhMjSm/mamila.png',
+            CHUPETE: 'https://i.postimg.cc/zGJ23fKk/Chupete.png', 
+            CHUPETON: 'https://i.postimg.cc/B6c18BqL/Chupeton.png', // URL ajustada por seguridad
+            LIFE_ICON: 'https://i.postimg.cc/7ZqjF9Lj/VIDA.png',
+            BIBERON: 'https://i.postimg.cc/43cWShgv/Biberon.png',
+            BIBERON_PLUS: 'https://i.postimg.cc/Px2Y3tPp/biberon-x2.png',
+            ASTEROIDE: 'https://i.postimg.cc/JzX1PPGX/Asteroid.png',
+            BOMBA: 'https://i.postimg.cc/66SJgCsd/Bomba.png',
+            KABUM: 'https://i.postimg.cc/qBhrw1tP/KABUM.png', 
+        };
+
+        const charactersData = [
+            { id: 'mr_biberon', name: 'MR BIBERON', image: IMAGE_URLS.MR_BIBERON, ref: '( Cardeologo Lunes y Viernes )' },
+            { id: 'mamila', name: 'MAMILA', image: IMAGE_URLS.MAMILA, ref: '( 15 TARDE & ENCALZADO )' },
+            { id: 'chupete', name: 'CHUPETE', image: IMAGE_URLS.CHUPETE, ref: '( BRONCEADO PERMANENTE )' },
+            { id: 'chupeton', name: 'CHUPETON', image: IMAGE_URLS.CHUPETON, ref: '( LA MANDIBULA MAS LOCA )' }
+        ];
+
+        const finalPhrases = [
+            "Ya no Tenes mas cardiólogo ni parientes a si que firma",
+            "Me estas dejando sin pallet y columnas a si que firma",
+            "La semana también tiene LUNES y VIERNES a si que firma",
+            "LA siguiente vas a manejar el changuito del super",
+            "Estaba Fuerte el sol en urgencia",
+            "Podes trabajar y hablar al mismo tiempo"
+        ];
+        
+        const images = {};
+
+        function loadImages() {
+            const promises = Object.keys(IMAGE_URLS).map(key => {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.src = IMAGE_URLS[key];
+                    img.onload = () => {
+                        images[key] = img;
+                        resolve();
+                    };
+                    img.onerror = () => {
+                        console.error(`Error al cargar imagen: ${IMAGE_URLS[key]}`);
+                        // Fallback con placehold
+                        img.src = `https://placehold.co/100x100/F59E0B/white?text=${key}`;
+                        images[key] = img;
+                        resolve();
+                    };
+                });
+            });
+            hitImage.onerror = () => {
+                 console.error("No se pudo cargar la imagen de feedback. Usando un color sólido.");
+                 hitImage.style.backgroundColor = 'rgba(239, 68, 68, 0.8)'; 
+                 hitImage.src = 'https://placehold.co/1x1/FF0000/FFFFFF?text='; 
+            };
+
+            return Promise.all(promises);
+        }
+
+        // ==================================================================================================
+        // NAVEGACIÓN ENTRE CAJAS
+        // ==================================================================================================
+
+        function switchScene(sceneName) {
+            Object.values(scenes).forEach(scene => scene.classList.add('hidden'));
+
+            scenes[sceneName].classList.remove('hidden');
+            currentScene = sceneName;
+
+            // Lógica específica al cambiar de escena
+            appContainer.classList.remove('repeat-bg', 'caja2-bg', 'caja3-bg');
+
+            if (sceneName === SCENES.CHAR_SELECT) {
+                appContainer.classList.add('caja2-bg');
+                renderCharacterSelection();
+            } else if (sceneName === SCENES.GAME) {
+                appContainer.classList.add('caja3-bg');
+                // La función startGame() inicia el bucle de juego
+                startGame();
+            } else if (sceneName === SCENES.RANKING) { 
+                appContainer.classList.add('repeat-bg');
+                loadRanking();
+            } else {
+                appContainer.classList.add('repeat-bg');
+            }
+        }
+
+        // ==================================================================================================
+        // CAJA 2: SELECCIÓN DE PERSONAJES
+        // ==================================================================================================
+
+        function renderCharacterSelection() {
+            const grid = document.getElementById('character-grid');
+            grid.innerHTML = '';
+            let selectedId = gameState.selectedCharacter ? gameState.selectedCharacter.id : null;
+            const selectBtn = document.getElementById('select-character-btn');
+
+            charactersData.forEach(char => {
+                const isSelected = char.id === selectedId;
+                const charDiv = document.createElement('div');
+                charDiv.className = `w-40 md:w-56 p-2 md:p-4 rounded-xl cursor-pointer transition duration-300 transform ${isSelected ? 'scale-110 border-4 border-danger-theme bg-primary-theme/50 shadow-2xl' : 'scale-100 bg-gray-900/50 hover:bg-gray-800/70'}`;
+                charDiv.innerHTML = `
+                    <div class="flex flex-col items-center">
+                        <img src="${char.image}" alt="${char.name}" class="w-28 h-28 md:w-40 md:h-40 object-contain rounded-full mb-2 shadow-xl border-2 ${isSelected ? 'border-white' : 'border-gray-500'}">
+                        <h3 class="text-xl font-bold font-display text-text-theme text-center">${char.name}</h3>
+                        <p class="text-xs md:text-sm text-gray-300 text-center">${char.ref}</p>
+                    </div>
+                `;
+                charDiv.onclick = () => {
+                    gameState.selectedCharacter = char;
+                    selectBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    selectBtn.classList.add('hover:scale-105');
+                    renderCharacterSelection();
+                };
+                grid.appendChild(charDiv);
+            });
+
+            selectBtn.onclick = () => {
+                if (gameState.selectedCharacter) {
+                    switchScene(SCENES.GAME);
+                }
+            };
+
+            if (gameState.selectedCharacter) {
+                selectBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                selectBtn.classList.add('hover:scale-105');
+            } else {
+                selectBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                selectBtn.classList.remove('hover:scale-105');
+            }
+        }
+        
+        // ==================================================================================================
+        // CAJA 3: LÓGICA DEL JUEGO
+        // ==================================================================================================
+        
+        let objects = [];
+        let objectSpawnTimer = 0;
+        const OBJECT_SPAWN_RATE_BASE = 40; 
+        const MAX_LIVES = 3;
+        let isGameRunning = false; 
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            player.width = canvas.width * playerWidthRatio; 
+            player.height = canvas.width * playerWidthRatio;
+            
+            player.x = (canvas.width / 2) - (player.width / 2);
+            player.y = canvas.height - player.height * 1.5; 
+        }
+
+        class GameObject {
+            constructor(type, x, y, speed, direction = 1) {
+                this.type = type; 
+                this.image = images[type.toUpperCase()];
+                
+                this.width = canvas.width * OBJECT_SIZE_RATIO;
+                this.height = canvas.width * OBJECT_SIZE_RATIO;
+                
+                const currentHitboxFactor = (type === 'biberon' || type === 'biberon_plus') 
+                    ? 1.0 
+                    : HITBOX_REDUCTION_FACTOR; 
+                
+                this.hitboxWidth = this.width * currentHitboxFactor;
+                this.hitboxHeight = this.height * currentHitboxFactor;
+
+                this.x = x;
+                this.y = y;
+                this.speed = speed;
+                this.points = type === 'biberon' ? 10 : type === 'biberon_plus' ? 20 : 0;
+                this.damage = type === 'asteroide' ? 1 : type === 'bomba' ? 2 : 0;
+                this.hDirection = direction; 
+            }
+
+            update() {
+                this.y += this.speed * canvas.height * 0.001; 
+
+                if (this.type === 'bomba') {
+                    this.x += this.hDirection * this.speed * canvas.width * 0.0005; 
+                }
+            }
+
+            draw() {
+                if (this.image) {
+                    ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+                }
+            }
+        }
+
+        function spawnObject() {
+            let baseSpeed = 3.75; 
+            if (gameState.isEventActive) {
+                baseSpeed *= 1.8; 
+            }
+            const scoreMultiplier = Math.floor(gameState.currentScore / 1000); 
+            const maxSpeed = baseSpeed + scoreMultiplier * 0.5; 
+
+            const spawnWidth = canvas.width * OBJECT_SIZE_RATIO;
+            const spawnHeight = canvas.width * OBJECT_SIZE_RATIO;
+            const x = Math.random() * (canvas.width - spawnWidth);
+            
+            let objectType;
+            let hDirection = 0;
+
+            if (gameState.isEventActive) {
+                objectType = Math.random() < 0.35 ? 'biberon_plus' : 'biberon'; 
+            } else {
+                const random = Math.random();
+                const hazardChance = 0.50; 
+
+                if (random < hazardChance) {
+                    let isBomba = false;
+                    if (gameState.currentScore >= MIN_POINTS_FOR_BOMBS) {
+                        isBomba = Math.random() < 0.7; 
+                    }
+                    
+                    if (isBomba) {
+                        objectType = 'bomba';
+                    } else {
+                        objectType = 'asteroide';
+                    }
+                    
+                } else {
+                    objectType = Math.random() < 0.1 ? 'biberon_plus' : 'biberon';
+                }
+            }
+            
+            if (objectType === 'bomba') {
+                hDirection = Math.random() < 0.5 ? 1 : -1; 
+                let startX = hDirection === 1 ? -spawnWidth : canvas.width;
+                objects.push(new GameObject(objectType, startX, -spawnHeight * 1.5, maxSpeed, hDirection)); 
+            } else {
+                 objects.push(new GameObject(objectType, x, -spawnHeight, maxSpeed));
+            }
+        }
+
+        function drawOutlinedText(text, x, y, fillStyle, strokeStyle, thickness = 3) {
+            ctx.lineWidth = thickness;
+            ctx.strokeStyle = strokeStyle;
+            ctx.strokeText(text, x, y);
+            ctx.fillStyle = fillStyle;
+            ctx.fillText(text, x, y);
+            ctx.lineWidth = 1; 
+        }
+
+        function drawHUD() {
+            const padding = canvas.width * 0.02;
+            const fontSize = canvas.width * 0.04;
+            const lifeIconSize = canvas.width * 0.05;
+
+            ctx.font = `${fontSize}px Bangers`;
+            ctx.shadowBlur = 0; 
+
+            // VIDAS
+            ctx.textAlign = 'left';
+            const lifeIcon = images.LIFE_ICON;
+            if (lifeIcon) {
+                for (let i = 0; i < MAX_LIVES; i++) {
+                    ctx.globalAlpha = i < gameState.lives ? 1.0 : 0.3;
+                    ctx.drawImage(lifeIcon, padding + (lifeIconSize * 1.2 * i), padding, lifeIconSize, lifeIconSize);
+                }
+                ctx.globalAlpha = 1.0;
+            }
+
+            // SCORE
+            ctx.textAlign = 'right';
+            drawOutlinedText(
+                `PUNTOS: ${gameState.currentScore}`, 
+                canvas.width - padding, 
+                padding + lifeIconSize, 
+                '#FFFFFF', 
+                '#F59E0B', 
+                4 
+            );
+
+            drawOutlinedText(
+                `BONUS: ${gameState.bonusScore}`, 
+                canvas.width - padding, 
+                padding + lifeIconSize + fontSize * 1.2, 
+                '#FDE047', 
+                '#EF4444', 
+                4
+            );
+            
+            // EVENTO / RACHA
+            ctx.textAlign = 'center';
+            if (gameState.isEventActive) {
+                const eventText = `¡NO VALE NADAAA! ${(gameState.eventTimer / 1000).toFixed(1)}s`;
+                const eventFontSize = canvas.width * 0.06;
+                ctx.font = `${eventFontSize}px Bangers`;
+                drawOutlinedText(
+                    eventText, 
+                    canvas.width / 2, 
+                    padding + lifeIconSize + eventFontSize * 0.5, 
+                    '#EF4444', 
+                    '#FFFFFF', 
+                    5
+                );
+                ctx.font = `${fontSize}px Bangers`; 
+            } else {
+                const comboText = `Racha: ${gameState.comboCount}/${COMBO_MAX}`;
+                drawOutlinedText(
+                    comboText, 
+                    canvas.width / 2, 
+                    padding + lifeIconSize + fontSize * 0.5, 
+                    '#10B981', 
+                    '#F59E0B', 
+                    4
+                );
+            }
+
+            ctx.textAlign = 'left';
+            ctx.shadowBlur = 0; 
+        }
+
+        function showOnomatopeya(text, duration = 1500, style = 'center') {
+            const textElement = document.getElementById('onomatopeya-text');
+            textElement.textContent = text;
+            
+            textElement.style.opacity = '1';
+            
+            let color, shadow;
+            let baseSize = canvas.width * 0.12;
+
+            switch (style) {
+                case 'damage': 
+                    baseSize = canvas.width * 0.18;
+                    color = '#FFFFFF'; 
+                    shadow = '0 0 15px #FFD700, 0 0 30px #FF4500, 8px 8px 0 #EF4444';
+                    break;
+                case 'combo': 
+                    baseSize = canvas.width * 0.10;
+                    color = '#34D399'; 
+                    shadow = '0 0 10px #065F46, 5px 5px 0 #FFFFFF, 8px 8px 0 #22C55E'; 
+                    break;
+                case 'center': 
+                default:
+                    baseSize = canvas.width * 0.12;
+                    color = '#FF4500'; 
+                    shadow = '0 0 10px #FDE047, 10px 10px 0 #000000, 12px 12px 0 #FF4500'; 
+            }
+
+            textElement.style.fontSize = `${baseSize}px`;
+            textElement.style.color = color;
+            textElement.style.textShadow = shadow;
+
+
+            setTimeout(() => {
+                textElement.style.opacity = '0';
+            }, duration);
+        }
+
+        function showHitFeedback() {
+            if (isFlashing) return; 
+
+            isFlashing = true;
+            gameState.isHit = true;
+            gameState.hitTimer = FLASH_FRAMES; 
+
+            hitImage.classList.add('hit-visible');
+            showOnomatopeya("¡¡¡EPA!!!", 900, 'damage'); 
+
+            setTimeout(() => {
+                hitImage.classList.remove('hit-visible');
+                setTimeout(() => {
+                    isFlashing = false;
+                }, 300); 
+            }, DURATION_MS_HIT_FEEDBACK); 
+        }
+
+        function checkCollision(objA, objB) {
+            const xOffset = (objB.width - objB.hitboxWidth) / 2;
+            const yOffset = (objB.height - objB.hitboxHeight) / 2;
+
+            const objB_hit_x = objB.x + xOffset;
+            const objB_hit_y = objB.y + yOffset;
+            const objB_hit_w = objB.hitboxWidth;
+            const objB_hit_h = objB.hitboxHeight;
+            
+            // Colisión simple de cajas entre player y objeto
+            return objA.x < objB_hit_x + objB_hit_w &&
+                   objA.x + objA.width > objB_hit_x &&
+                   objA.y < objB_hit_y + objB_hit_h &&
+                   objA.y + objA.height > objB_hit_y; 
+        }
+
+        function startEvent() {
+            gameState.isEventActive = true;
+            gameState.eventTimer = 10000; 
+            gameState.eventPoints = 0;
+            gameState.eventComboMultiplier = 0;
+            showOnomatopeya("NO VALE NADAAA!!!", 1500, 'center');
+        }
+
+        function endEvent() {
+            gameState.isEventActive = false;
+            if (gameState.eventComboMultiplier > 0) {
+                const bonus = gameState.eventPoints; 
+                gameState.bonusScore += bonus;
+                showOnomatopeya(`BONUS x${gameState.eventComboMultiplier}: +${bonus}`, 2000, 'center');
+            }
+            gameState.eventPoints = 0;
+            gameState.comboCount = 0; 
+        }
+
+        let floatingTexts = [];
+
+        function drawFloatingText(text, x, y, color) {
+            floatingTexts.push({ text, x, y, color, opacity: 1, timer: 60, fontSize: canvas.width * 0.06 }); 
+        }
+
+        function updateFloatingTexts() {
+            floatingTexts = floatingTexts.filter(t => t.timer > 0);
+            
+            floatingTexts.forEach(t => {
+                t.y -= 1 * (canvas.height * 0.001); 
+                t.opacity = t.timer / 60; 
+
+                ctx.font = `bold ${t.fontSize}px Bangers`;
+                ctx.globalAlpha = t.opacity;
+                drawOutlinedText(t.text, t.x, t.y, t.color, '#000000', 3);
+
+                t.timer--;
+            });
+            ctx.globalAlpha = 1; 
+            ctx.shadowBlur = 0; 
+        }
+        
+        function updateGame() {
+            if (!isGameRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Lógica de dificultad y spawn rate
+            let currentSpawnRate = OBJECT_SPAWN_RATE_BASE - Math.min(30, gameState.currentScore / 200); 
+            if (gameState.isEventActive) {
+                currentSpawnRate /= 3; 
+            }
+
+            if (objectSpawnTimer++ >= currentSpawnRate) {
+                spawnObject();
+                objectSpawnTimer = 0;
+            } 
+
+            // Lógica del Evento "NO VALE NADAAA"
+            if (gameState.isEventActive) {
+                gameState.eventTimer -= 1000 / 60; 
+                if (gameState.eventTimer <= 0) {
+                    endEvent();
+                }
+                if (gameState.eventComboMultiplier > 0) {
+                     if (objectSpawnTimer % 20 === 0) {
+                          showOnomatopeya(`MAMADERA x${gameState.eventComboMultiplier}`, 100, 'combo');
+                     }
+                }
+            }
+
+            // Actualizar y chequear colisiones
+            objects = objects.filter(obj => {
+                obj.update();
+                obj.draw();
+
+                // 1. Chequeo de colisión con el jugador
+                if (checkCollision(player, obj)) {
+                    if (obj.damage > 0) { 
+                        // Colisión con objeto peligroso
+                        gameState.comboCount = 0; 
+                        gameState.lives -= obj.damage;
+                        showHitFeedback(); 
+
+                        if (gameState.lives <= 0) {
+                            // Game Over
+                            const kabum = images.KABUM;
+                            if (kabum) { 
+                                ctx.drawImage(kabum, player.x - player.width/2, player.y - player.height/2, player.width*2, player.height*2);
+                            } 
+                            gameOver();
+                            return false;
+                        }
+                    } else if (obj.points > 0) { 
+                        // Colisión con biberón/mamadera (puntos)
+                        let basePoints = obj.points; 
+                        let earnedPoints = basePoints;
+
+                        if (gameState.isEventActive) {
+                            // En modo evento, los puntos son bonus
+                            earnedPoints = basePoints * 2; 
+                            gameState.eventPoints += earnedPoints;
+                            gameState.eventComboMultiplier++; 
+                        } else {
+                            // Modo normal
+                            gameState.currentScore += earnedPoints; 
+                            gameState.comboCount++;
+                            if (gameState.comboCount >= COMBO_MAX) {
+                                // Iniciar evento al alcanzar la racha
+                                gameState.comboCount = 0;
+                                startEvent();
+                            }
+                        }
+                        
+                        drawFloatingText(`+${earnedPoints}`, obj.x + obj.width / 2, obj.y, 
+                            obj.type === 'biberon_plus' ? '#F59E0B' : '#34D399');
+                    }
+                    return false; // Objeto removido tras colisión
+                }
+
+                // 2. Chequeo de salida de pantalla (Objetos 'bomba' tienen un rango más amplio)
+                if (obj.type === 'bomba') {
+                    return (obj.x < canvas.width && obj.x > -obj.width) && obj.y < canvas.height * 1.5; 
+                } else {
+                    return obj.y < canvas.height;
+                }
+            });
+
+            // Dibujar jugador (con efecto de parpadeo si fue golpeado)
+            const charImage = gameState.selectedCharacter ? images[gameState.selectedCharacter.id.toUpperCase()] : images.MR_BIBERON;
+            if (charImage) {
+                 ctx.globalAlpha = gameState.isHit && gameState.hitTimer > 0 && gameState.hitTimer % 2 === 0 ? 0.4 : 1.0; 
+                ctx.drawImage(charImage, player.x, player.y, player.width, player.height);
+                ctx.globalAlpha = 1.0; 
+            }
+
+            drawHUD();
+            updateFloatingTexts();
+            
+            // Lógica de parpadeo (hitTimer)
+            if (gameState.isHit && gameState.hitTimer > 0) {
+                gameState.hitTimer--;
+            }
+
+            gameLoopId = window.requestAnimationFrame(updateGame);
+        }
+
+        // ==================================================================================================
+        // INICIO Y FIN DEL JUEGO
+        // ==================================================================================================
+
+        function startGame() {
+            if (isGameRunning) return;
+            isGameRunning = true;
+            objects = [];
+            objectSpawnTimer = 0;
+            gameState.currentScore = 0;
+            gameState.bonusScore = 0;
+            gameState.lives = MAX_LIVES;
+            gameState.comboCount = 0;
+            gameState.isEventActive = false;
+            
+            resizeCanvas(); 
+            gameLoopId = window.requestAnimationFrame(updateGame);
+        }
+        
+        function gameOver() {
+            if (!isGameRunning) return;
+            isGameRunning = false;
+            window.cancelAnimationFrame(gameLoopId);
+            
+            // Mostrar la escena de puntuación
+            switchScene(SCENES.SCORE);
+
+            // Calcular y mostrar puntuaciones finales
+            const totalScore = gameState.currentScore + gameState.bonusScore;
+            
+            document.getElementById('score-normal-final').textContent = gameState.currentScore;
+            document.getElementById('score-bonus-final').textContent = gameState.bonusScore;
+            document.getElementById('score-total-final').textContent = totalScore;
+            
+            // Seleccionar frase final
+            const randomIndex = Math.floor(Math.random() * finalPhrases.length);
+            document.getElementById('final-phrase').textContent = finalPhrases[randomIndex];
+            
+            // Habilitar botón de firma
+            const firmaBtn = document.getElementById('firma-btn');
+            firmaBtn.disabled = false;
+            firmaBtn.textContent = 'FIRMA DEL RESPONSABLE';
+            firmaBtn.onclick = handleFirma;
+        }
+
+        // ==================================================================================================
+        // FIREBASE / GUARDAR Y CARGAR RANKING
+        // ==================================================================================================
+        
+        async function saveScore(name, score) {
+            // Asegurarse de que Firebase está listo antes de intentar guardar
+            await window.firebaseReadyPromise; 
+            
+            if (!window.db || !window.userId) {
+                console.error("Firebase no está listo. No se puede guardar la puntuación.");
+                return;
+            }
+
+            try {
+                // Ruta para datos públicos: /artifacts/{appId}/public/data/ranking
+                const rankingCollectionPath = `artifacts/${window.appId}/public/data/ranking`;
+                const rankingRef = window.firestore.collection(window.db, rankingCollectionPath);
+                
+                await window.firestore.addDoc(rankingRef, {
+                    name: name,
+                    score: score,
+                    userId: window.userId,
+                    date: new Date().toISOString()
+                });
+                
+                console.log("Puntuación guardada exitosamente.");
+            } catch (error) {
+                console.error("Error al guardar la puntuación:", error);
+                throw error; // Propagar el error al manejador (handleFirma)
+            }
+        }
+        
+        async function loadRanking() {
+            await window.firebaseReadyPromise; 
+            
+            const rankingBody = document.getElementById('ranking-body');
+            
+            if (!window.db) {
+                 console.error("Firebase no está listo. Revisa tu Firebase Config.");
+                 rankingBody.innerHTML = '<tr class="text-center"><td colspan="3" class="text-danger-theme py-4">¡Error de conexión! Revisa tu Firebase Config.</td></tr>';
+                 return;
+            }
+
+            rankingBody.innerHTML = '<tr class="text-center"><td colspan="3" class="text-gray-400 py-4">Cargando...</td></tr>';
+            
+            try {
+                const rankingCollectionPath = `artifacts/${window.appId}/public/data/ranking`;
+                const rankingRef = window.firestore.collection(window.db, rankingCollectionPath);
+                
+                // CRÍTICO: No usamos orderBy en el query, ordenamos localmente.
+                const q = window.firestore.query(rankingRef); 
+                
+                const snapshot = await window.firestore.getDocs(q);
+                let scores = [];
+                snapshot.forEach(doc => {
+                    scores.push({...doc.data(), id: doc.id});
+                });
+
+                // Ordenar localmente por puntuación descendente
+                scores.sort((a, b) => b.score - a.score);
+                
+                // Limitar a los 10 mejores
+                scores = scores.slice(0, 10);
+
+                if (scores.length === 0) {
+                    rankingBody.innerHTML = '<tr class="text-center"><td colspan="3" class="text-gray-400 py-4">Aún no hay Maestr@s del Biberón. ¡Sé el primero!</td></tr>';
+                    return;
+                }
+                
+                let html = '';
+                scores.forEach((item, index) => {
+                    const isCurrentUser = item.userId === window.userId;
+                    html += `
+                        <tr class="${isCurrentUser ? 'bg-primary-theme/50' : ''}">
+                            <td class="text-left">${index + 1}</td>
+                            <td class="text-left">${item.name} <span class="text-xs text-gray-400 block ${isCurrentUser ? 'text-white' : ''}">ID: ${item.userId.substring(0, 8)}...</span></td>
+                            <td class="text-right">${item.score}</td>
+                        </tr>
+                    `;
+                });
+                rankingBody.innerHTML = html;
+                
+            } catch (error) {
+                console.error("Error al cargar el ranking:", error);
+                rankingBody.innerHTML = '<tr class="text-center"><td colspan="3" class="text-danger-theme py-4">¡Error al cargar el ranking! Revisa tus reglas de seguridad.</td></tr>';
+            }
+        }
+
+        function handleFirma() {
+            const firmaInput = document.getElementById('firma-input');
+            let name = firmaInput.value.trim();
+            const totalScore = parseInt(document.getElementById('score-total-final').textContent); // Obtener el score actual
+
+            if (name === '') {
+                name = 'Guardian Anónimo';
+            }
+
+            // Deshabilitar botón para evitar doble envío
+            const firmaBtn = document.getElementById('firma-btn');
+            firmaBtn.disabled = true;
+            firmaBtn.textContent = 'Guardando...';
+
+            saveScore(name, totalScore).then(() => {
+                firmaInput.value = ''; 
+                switchScene(SCENES.RANKING);
+            }).catch(() => {
+                // En caso de error, volvemos a habilitar y avisamos
+                firmaBtn.disabled = false;
+                firmaBtn.textContent = 'FALLÓ AL GUARDAR (Reintentar)';
+            });
+        }
+
+        // ==================================================================================================
+        // MANEJO DE EVENTOS
+        // ==================================================================================================
+
+        // Movimiento del jugador con el mouse/touch
+        canvas.addEventListener('mousemove', (e) => {
+            if (currentScene === SCENES.GAME) {
+                // Mantiene el centro del jugador sobre el cursor
+                let newX = e.clientX - player.width / 2;
+                player.x = Math.min(Math.max(0, newX), canvas.width - player.width);
+            }
+        });
+        canvas.addEventListener('touchmove', (e) => {
+            if (currentScene === SCENES.GAME && e.touches.length > 0) {
+                e.preventDefault();
+                let newX = e.touches[0].clientX - player.width / 2;
+                player.x = Math.min(Math.max(0, newX), canvas.width - player.width);
+            }
+        }, { passive: false });
+
+        // Eventos de Navegación
+        document.getElementById('start-game-btn').onclick = () => switchScene(SCENES.CHAR_SELECT);
+        document.getElementById('show-ranking-btn').onclick = () => switchScene(SCENES.RANKING);
+        document.getElementById('ranking-back-btn').onclick = () => switchScene(SCENES.MENU);
+        
+        // Inicialización
+        window.onload = function () {
+            // Cargar imágenes, luego inicializar la escena
+            loadImages().then(() => {
+                resizeCanvas();
+                switchScene(SCENES.MENU);
+            });
+            window.addEventListener('resize', resizeCanvas);
+        };
+    </script>
